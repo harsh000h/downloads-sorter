@@ -44,6 +44,10 @@ try {
     Write-Sample $unicodeName
     Write-Sample 'categories.ini' "; Custom mappings`r`nxyz=Research`r`n"
 
+    # Exercise the engine in the current host as well as through the batch wrapper.
+    & (Join-Path $testRoot 'sort-downloads.ps1') -DryRun -Quiet | Out-Null
+    Assert-Condition ($LASTEXITCODE -eq 0) 'Direct PowerShell preview returned an error.'
+
     $preview = & $batch /dry-run /quiet
     Assert-Condition ($LASTEXITCODE -eq 0) 'Preview returned an error.'
     Assert-Condition (($preview -join "`n").Contains('Would move')) 'Preview did not report planned moves.'
@@ -62,6 +66,16 @@ try {
     Assert-Condition ([System.IO.File]::ReadAllText((Join-Path $testRoot 'Documents\duplicate.pdf')) -eq 'original') 'Duplicate destination was overwritten.'
     & $batch /quiet | Out-Null
     Assert-Condition ($LASTEXITCODE -eq 0) 'Repeat run returned an error.'
+    $photo = Join-Path $testRoot 'Photos\photo.jpg'
+    $originalBytes = [IO.File]::ReadAllBytes($photo)
+    $originalTime = [IO.File]::GetLastWriteTimeUtc($photo)
+    [IO.File]::WriteAllText($photo, 'changed since sorting')
+    & $batch /undo /dry-run /quiet | Out-Null
+    Assert-Condition ($LASTEXITCODE -eq 1) 'Undo preview should flag a modified file.'
+    Assert-Condition ([IO.File]::ReadAllText($photo) -eq 'changed since sorting') 'Undo preview changed a modified file.'
+    [IO.File]::WriteAllBytes($photo, $originalBytes)
+    [IO.File]::SetLastWriteTimeUtc($photo, $originalTime)
+
     & $batch /undo /dry-run /quiet | Out-Null
     Assert-Condition ($LASTEXITCODE -eq 0) 'Undo preview returned an error.'
     Assert-Condition (Test-Sample 'Videos\video.MP4') 'Undo preview changed a file.'
@@ -133,4 +147,5 @@ finally {
         Remove-Item -LiteralPath $fullRoot -Recurse -Force
     }
 }
+
 
