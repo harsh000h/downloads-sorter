@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add recorded undo with preview and conflict handling.
+- Run sorting through a bundled PowerShell script for reliable filename handling.
+
 - Report destination names occupied by files during preview and sorting.
 - Validate category mappings before sorting and report invalid entries.
 - Add regression tests for blocked destinations and the caller working directory.
@@ -17,3 +20,4 @@
 
 - Initial Windows batch organizer with extension-based categories.
 - Add quiet mode, duplicate skipping, and temporary-file exclusions.
+

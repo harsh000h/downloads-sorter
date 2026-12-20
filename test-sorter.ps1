@@ -23,6 +23,7 @@ function Test-Sample {
 try {
     New-Item -ItemType Directory -Path $testRoot | Out-Null
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'sort-downloads.bat') -Destination $batch
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'sort-downloads.ps1') -Destination $testRoot
     New-Item -ItemType Directory -Path (Join-Path $testRoot 'Documents') | Out-Null
     Write-Sample 'Documents\duplicate.pdf' 'original'
     Write-Sample 'duplicate.pdf' 'new'
@@ -61,6 +62,21 @@ try {
     Assert-Condition ([System.IO.File]::ReadAllText((Join-Path $testRoot 'Documents\duplicate.pdf')) -eq 'original') 'Duplicate destination was overwritten.'
     & $batch /quiet | Out-Null
     Assert-Condition ($LASTEXITCODE -eq 0) 'Repeat run returned an error.'
+    & $batch /undo /dry-run /quiet | Out-Null
+    Assert-Condition ($LASTEXITCODE -eq 0) 'Undo preview returned an error.'
+    Assert-Condition (Test-Sample 'Videos\video.MP4') 'Undo preview changed a file.'
+    Write-Sample 'video.MP4' 'conflict'
+    & $batch /undo /quiet | Out-Null
+    Assert-Condition ($LASTEXITCODE -eq 1) 'Undo should report an occupied original location.'
+    Assert-Condition ([IO.File]::ReadAllText((Join-Path $testRoot 'video.MP4')) -eq 'conflict') 'Undo overwrote a file.'
+    Remove-Item -LiteralPath (Join-Path $testRoot 'video.MP4')
+    & $batch /undo /quiet | Out-Null
+    Assert-Condition ($LASTEXITCODE -eq 0) 'Undo retry returned an error.'
+    Assert-Condition (Test-Sample 'video.MP4') 'Undo did not restore the video.'
+    Assert-Condition (Test-Sample 'Hello & world!.pdf') 'Undo did not restore a special filename.'
+    & $batch /undo /quiet | Out-Null
+    Assert-Condition ($LASTEXITCODE -eq 0) 'Empty undo returned an error.'
+
     & $batch /unknown | Out-Null
     Assert-Condition ($LASTEXITCODE -eq 2) 'Unknown option should return 2.'
 
@@ -68,6 +84,7 @@ try {
     New-Item -ItemType Directory -Path $blocked | Out-Null
     $blockedBatch = Join-Path $blocked 'sort-downloads.bat'
     Copy-Item -LiteralPath $batch -Destination $blockedBatch
+    Copy-Item -LiteralPath (Join-Path $testRoot 'sort-downloads.ps1') -Destination $blocked
     [System.IO.File]::WriteAllText((Join-Path $blocked 'categories.ini'), 'pdf=categories.ini')
     [System.IO.File]::WriteAllText((Join-Path $blocked 'sample.pdf'), 'sample')
     & $blockedBatch /dry-run /quiet | Out-Null
@@ -80,6 +97,7 @@ try {
     New-Item -ItemType Directory -Path $custom | Out-Null
     $customBatch = Join-Path $custom 'sort-downloads.bat'
     Copy-Item -LiteralPath $batch -Destination $customBatch
+    Copy-Item -LiteralPath (Join-Path $testRoot 'sort-downloads.ps1') -Destination $custom
     [System.IO.File]::WriteAllLines((Join-Path $custom 'categories.ini'), @('pdf=PDFs', 'pdf=Paperwork'))
     [System.IO.File]::WriteAllText((Join-Path $custom 'sample.pdf'), 'sample')
     & $customBatch /quiet | Out-Null
@@ -90,6 +108,7 @@ try {
     New-Item -ItemType Directory -Path $invalid | Out-Null
     $invalidBatch = Join-Path $invalid 'sort-downloads.bat'
     Copy-Item -LiteralPath $batch -Destination $invalidBatch
+    Copy-Item -LiteralPath (Join-Path $testRoot 'sort-downloads.ps1') -Destination $invalid
     [System.IO.File]::WriteAllLines((Join-Path $invalid 'categories.ini'), @('pdf=Books\Nested', 'txt=Text'))
     [System.IO.File]::WriteAllText((Join-Path $invalid 'sample.txt'), 'sample')
     foreach ($mode in @('/dry-run', '/quiet')) {
@@ -114,3 +133,4 @@ finally {
         Remove-Item -LiteralPath $fullRoot -Recurse -Force
     }
 }
+

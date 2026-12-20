@@ -1,23 +1,26 @@
 # Downloads Sorter
 
-A Windows batch utility that organizes files beside the script into folders by extension. Preview the moves first or customize the categories with a simple settings file.
+A Windows batch and PowerShell utility that organizes files beside the script into folders by extension. Preview the moves first or customize the categories with a simple settings file.
 
 ![Downloads Sorter preview](demo.gif)
 
 ## Getting started
 
-1. Download `sort-downloads.bat` and place it in the folder you want to organize.
+1. Download `sort-downloads.bat` and `sort-downloads.ps1` together and place both in the folder you want to organize.
 2. Optionally download `categories.ini` to customize the default categories.
 3. Double-click the batch file to sort, or open Command Prompt in that folder and preview first.
 
 ```bat
 sort-downloads.bat /dry-run
 sort-downloads.bat /quiet
+sort-downloads.bat /undo /dry-run
+sort-downloads.bat /undo
 ```
 
 | Option | Behavior |
 | --- | --- |
 | `/dry-run` | Show planned moves without creating folders or moving files |
+| `/undo` | Restore the most recent sorting run with pending history |
 | `/quiet` | Skip the final pause |
 | `/help` | Show usage |
 
@@ -57,16 +60,18 @@ Use an extension without a leading dot or spaces. Invalid mappings stop the run 
 ## Behavior
 
 - Only files directly beside the script are processed. Existing folders are left alone.
-- The running script, `categories.ini`, and files ending in `.crdownload`, `.part`, or `.tmp` are skipped.
+- The batch and PowerShell scripts, `categories.ini`, and files ending in `.crdownload`, `.part`, or `.tmp` are skipped.
 - If a destination filename already exists, the source is left in place.
 - If a destination folder name is occupied by a file, the script reports the problem and returns exit code 1, including in preview mode.
 - Matching is case-insensitive and uses the final extension.
 - Exit code 0 indicates completion without move errors, 1 indicates a move or folder creation failure, 2 indicates an unknown option, and 3 indicates an invalid category mapping.
-- Files are moved immediately during a normal run. Preview first and keep backups of important files. Automatic undo is not yet available.
+- A normal run records successful moves in `.downloads-sorter` beside the scripts. Use `/undo` to restore the most recent pending run. Add `/dry-run` to preview restoration.
+- Undo never overwrites an occupied original path. It skips changed or missing files and keeps the history for a retry. File changes are detected using size and modification time. Empty destination folders are retained.
+- Keep the history folder until you no longer need undo. Preview first and keep backups of important files.
 
 ## Requirements and tests
 
-Windows with Command Prompt is required. The test suite uses Windows PowerShell and creates a disposable folder in the system temporary directory.
+Windows with Command Prompt and Windows PowerShell is required. Both scripts must remain together. Your local PowerShell execution policy must permit running the script. The test suite uses Windows PowerShell and creates a disposable folder in the system temporary directory.
 
 ```powershell
 .\test-sorter.ps1
@@ -77,3 +82,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidance and [CHANGELOG.
 ## License
 
 [MIT](LICENSE).
+
