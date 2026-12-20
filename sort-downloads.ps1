@@ -45,7 +45,7 @@ function Get-Mappings {
         foreach ($line in [IO.File]::ReadAllLines($config)) {
             $line = $line.Trim()
             if (-not $line -or $line.StartsWith(';')) { continue }
-            $parts = $line.Split(@('='), 2)
+            $parts = $line -split '=', 2
             if ($parts.Count -ne 2 -or $parts[0] -notmatch '^[a-zA-Z0-9_-]+$' -or
                 -not (Test-FolderName $parts[1])) {
                 throw "Invalid category mapping: $line"

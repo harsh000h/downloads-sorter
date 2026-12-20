@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.2.1
+
+- Fix custom category parsing in Windows PowerShell 5.1.
+
 ## 1.2.0
 
 - Add recorded undo with preview and conflict handling.
