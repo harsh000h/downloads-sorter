@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.2.0
+
 - Add recorded undo with preview and conflict handling.
 - Run sorting through a bundled PowerShell script for reliable filename handling.
 
