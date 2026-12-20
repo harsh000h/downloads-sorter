@@ -63,6 +63,48 @@ try {
     Assert-Condition ($LASTEXITCODE -eq 0) 'Repeat run returned an error.'
     & $batch /unknown | Out-Null
     Assert-Condition ($LASTEXITCODE -eq 2) 'Unknown option should return 2.'
+
+    $blocked = Join-Path $testRoot 'blocked'
+    New-Item -ItemType Directory -Path $blocked | Out-Null
+    $blockedBatch = Join-Path $blocked 'sort-downloads.bat'
+    Copy-Item -LiteralPath $batch -Destination $blockedBatch
+    [System.IO.File]::WriteAllText((Join-Path $blocked 'categories.ini'), 'pdf=categories.ini')
+    [System.IO.File]::WriteAllText((Join-Path $blocked 'sample.pdf'), 'sample')
+    & $blockedBatch /dry-run /quiet | Out-Null
+    Assert-Condition ($LASTEXITCODE -eq 1) 'Preview should report a destination that is a file.'
+    & $blockedBatch /quiet | Out-Null
+    Assert-Condition ($LASTEXITCODE -eq 1) 'Sorting should report a destination that is a file.'
+    Assert-Condition (Test-Path -LiteralPath (Join-Path $blocked 'sample.pdf') -PathType Leaf) 'Blocked source was moved.'
+
+    $custom = Join-Path $testRoot 'custom'
+    New-Item -ItemType Directory -Path $custom | Out-Null
+    $customBatch = Join-Path $custom 'sort-downloads.bat'
+    Copy-Item -LiteralPath $batch -Destination $customBatch
+    [System.IO.File]::WriteAllLines((Join-Path $custom 'categories.ini'), @('pdf=PDFs', 'pdf=Paperwork'))
+    [System.IO.File]::WriteAllText((Join-Path $custom 'sample.pdf'), 'sample')
+    & $customBatch /quiet | Out-Null
+    Assert-Condition ($LASTEXITCODE -eq 0) 'Custom sorting returned an error.'
+    Assert-Condition (Test-Path -LiteralPath (Join-Path $custom 'Paperwork\sample.pdf') -PathType Leaf) 'Last custom mapping did not override the default.'
+
+    $invalid = Join-Path $testRoot 'invalid'
+    New-Item -ItemType Directory -Path $invalid | Out-Null
+    $invalidBatch = Join-Path $invalid 'sort-downloads.bat'
+    Copy-Item -LiteralPath $batch -Destination $invalidBatch
+    [System.IO.File]::WriteAllLines((Join-Path $invalid 'categories.ini'), @('pdf=Books\Nested', 'txt=Text'))
+    [System.IO.File]::WriteAllText((Join-Path $invalid 'sample.txt'), 'sample')
+    foreach ($mode in @('/dry-run', '/quiet')) {
+        & $invalidBatch $mode /quiet | Out-Null
+        Assert-Condition ($LASTEXITCODE -eq 3) 'Invalid mappings should return exit code 3.'
+        Assert-Condition (Test-Path -LiteralPath (Join-Path $invalid 'sample.txt') -PathType Leaf) 'Invalid configuration should prevent all moves.'
+    }
+
+    $callerFolder = Join-Path $testRoot 'caller'
+    New-Item -ItemType Directory -Path $callerFolder | Out-Null
+    $caller = Join-Path $callerFolder 'caller.cmd'
+    $callerLines = @('@echo off', 'cd /d "%~dp0"', 'set "before=%CD%"', 'call "..\sort-downloads.bat" /dry-run /quiet >nul', 'if /i not "%CD%"=="%before%" exit /b 1', 'exit /b 0')
+    [System.IO.File]::WriteAllLines($caller, $callerLines)
+    & $caller
+    Assert-Condition ($LASTEXITCODE -eq 0) 'The batch script changed the caller working directory.'
     Write-Output 'All Downloads Sorter tests passed.'
 }
 finally {

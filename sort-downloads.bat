@@ -24,6 +24,8 @@ echo Unknown option: "%~1"
 goto HelpError
 
 :Start
+call :ValidateConfig
+if errorlevel 1 exit /b 3
 for %%F in (*) do if not exist "%%~fF\" (
     set "source=%%~fF"
     set "name=%%~nxF"
@@ -47,6 +49,32 @@ exit /b 0
 echo Use /help for usage.
 exit /b 2
 
+:ValidateConfig
+if not exist "categories.ini" exit /b 0
+set "invalidConfig=0"
+for /f "usebackq tokens=1,* delims==" %%A in ("categories.ini") do (
+    set "customExt=%%A"
+    set "customTarget=%%B"
+    call :ValidateMapping
+)
+if "%invalidConfig%"=="1" exit /b 1
+exit /b 0
+
+:ValidateMapping
+if not defined customExt goto InvalidMapping
+if not defined customTarget goto InvalidMapping
+if "%customExt:~0,1%"=="." goto InvalidMapping
+if not "%customExt%"=="%customExt: =%" goto InvalidMapping
+if "%customTarget%"=="." goto InvalidMapping
+if "%customTarget%"==".." goto InvalidMapping
+for %%D in ("%customTarget%") do if /i not "%%~nxD"=="%customTarget%" goto InvalidMapping
+exit /b 0
+
+:InvalidMapping
+echo Invalid category mapping: "%customExt%=%customTarget%"
+set "invalidConfig=1"
+exit /b 1
+
 :OrganizeFile
 if /i "%name%"=="%self%" exit /b 0
 if /i "%name%"=="categories.ini" exit /b 0
@@ -67,6 +95,7 @@ if exist "categories.ini" for /f "usebackq tokens=1,* delims==" %%A in ("categor
     set "customTarget=%%B"
     call :ApplyCustom
 )
+if exist "%target%" if not exist "%target%\" goto DestinationBlocked
 if exist "%target%\%name%" (
     echo Skipped existing destination: "%name%"
     exit /b 0
@@ -81,6 +110,11 @@ move /y "%source%" "%target%\" >nul
 if errorlevel 1 goto MoveFailed
 echo Moved "%name%" to "%target%\"
 exit /b 0
+
+:DestinationBlocked
+echo Destination is not a folder: "%target%"
+set "failed=1"
+exit /b 1
 
 :ApplyCustom
 if not defined customExt exit /b 0

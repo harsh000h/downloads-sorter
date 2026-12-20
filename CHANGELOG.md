@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Report destination names occupied by files during preview and sorting.
+- Validate category mappings before sorting and report invalid entries.
+- Add regression tests for blocked destinations and the caller working directory.
+
 ## 1.1.0
 
 - Add dry-run preview and help options.
