@@ -4,18 +4,18 @@ Issues and pull requests are welcome.
 
 ## Reporting a problem
 
-Include your Windows version, the extension involved, the expected result, and any error message. Use example filenames when reporting issues.
+Include your Windows version, example filenames, relevant category mappings, the expected result, and any messages shown by the script. Remove personal details from filenames.
 
 ## Testing changes
 
-1. Create a disposable folder outside the repository.
-2. Copy sort-downloads.bat into it.
-3. Add sample files with known and unknown extensions.
-4. Run the script and check the destination folders.
-5. Check that temporary files, existing folders, and duplicate destination files remain untouched.
+Run the automated tests from Windows PowerShell in the repository folder.
 
-Use /quiet for a run without the final pause. Include a description of your test results in your pull request.
+```powershell
+.\test-sorter.ps1
+```
+
+The tests create and remove their own temporary folder. For manual testing, copy the batch file and optional categories.ini into a disposable folder with sample files. Try /dry-run before a normal run.
 
 ## Changes
 
-Keep changes focused. Update the README category table when changing extension mappings.
+Keep changes focused. Update the README and tests when changing extension mappings or command options.

@@ -1,18 +1,31 @@
 # Downloads Sorter
 
-A small Windows batch utility that organizes files beside the script into folders by extension. It runs locally and needs no installation.
+A Windows batch utility that organizes files beside the script into folders by extension. Preview the moves first or customize the categories with a simple settings file.
+
+![Downloads Sorter preview](demo.gif)
 
 ## Getting started
 
-1. Download sort-downloads.bat.
-2. Place it in the folder you want to organize, such as Downloads.
-3. Double-click it. Review the resulting folders afterward.
+1. Download `sort-downloads.bat` and place it in the folder you want to organize.
+2. Optionally download `categories.ini` to customize the default categories.
+3. Double-click the batch file to sort, or open Command Prompt in that folder and preview first.
 
-For scheduled or command-line use, run:
+```bat
+sort-downloads.bat /dry-run
+sort-downloads.bat /quiet
+```
 
-    sort-downloads.bat /quiet
+| Option | Behavior |
+| --- | --- |
+| `/dry-run` | Show planned moves without creating folders or moving files |
+| `/quiet` | Skip the final pause |
+| `/help` | Show usage |
 
-The /quiet option suppresses the final pause. Errors and skipped duplicates are still displayed.
+Options can be combined. To save a run log, redirect output to a file outside the folder being sorted.
+
+```bat
+sort-downloads.bat /dry-run /quiet > "%USERPROFILE%\sort-preview.log"
+```
 
 ## Categories
 
@@ -25,29 +38,39 @@ The /quiet option suppresses the final pause. Errors and skipped duplicates are 
 | Music | mp3, wav, aac, flac, m4a, ogg |
 | Zip | zip, rar, 7z, tar, gz |
 | Apps | exe, msi, apk |
-| Others | All other extensions and extensionless files |
+| Others | Other extensions and extensionless files |
 
-## Behavior and precautions
+## Custom categories
+
+Place `categories.ini` beside the batch file. Add one extension and destination folder per line, omitting the leading dot.
+
+```ini
+pdf=PDFs
+epub=Books
+mobi=Books
+```
+
+Mappings override the defaults. Use a single folder name per destination. Lines starting with a semicolon are comments. The last mapping for an extension wins.
+
+## Behavior
 
 - Only files directly beside the script are processed. Existing folders are left alone.
-- The running script and files ending in .crdownload, .part, or .tmp are skipped.
+- The running script, `categories.ini`, and files ending in `.crdownload`, `.part`, or `.tmp` are skipped.
 - If a destination filename already exists, the source is left in place.
-- Files are moved, so try it in a test folder first and keep backups of important files.
-- Extension matching is case-insensitive. File contents are not inspected.
-- Exit code 0 indicates completion without move errors. Exit code 1 indicates a move or folder creation failure.
+- Matching is case-insensitive and uses the final extension.
+- Exit code 0 indicates completion without move errors, 1 indicates a move or folder creation failure, and 2 indicates an unknown option.
+- Files are moved immediately during a normal run. Preview first and keep backups of important files. Automatic undo is not yet available.
 
-## Requirements
+## Requirements and tests
 
-Windows with Command Prompt (cmd.exe). No administrator access is normally needed if you can write to the target folder.
+Windows with Command Prompt is required. The test suite uses Windows PowerShell and creates a disposable folder in the system temporary directory.
 
-## Contributing
+```powershell
+.\test-sorter.ps1
+```
 
-See CONTRIBUTING.md for testing and contribution instructions.
-
-## Publishing
-
-See PUBLISHING.md for suggested repository settings and Git commands.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidance and [CHANGELOG.md](CHANGELOG.md) for changes.
 
 ## License
 
-MIT. See LICENSE.
+[MIT](LICENSE).

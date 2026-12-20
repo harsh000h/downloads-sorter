@@ -1,8 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
-### Added
+- Add dry-run preview and help options.
+- Add configurable extension mappings through categories.ini.
+- Report moved files and support output redirection for logs.
+- Add automated Windows tests, a demonstration, and an issue template.
+
+## 1.0.0
 
 - Initial Windows batch organizer with extension-based categories.
-- Quiet mode, duplicate skipping, and temporary-file exclusions.
+- Add quiet mode, duplicate skipping, and temporary-file exclusions.
