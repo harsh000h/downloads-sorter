@@ -1,0 +1,9 @@
+# Windows and editor files
+Thumbs.db
+Desktop.ini
+*.log
+.vscode/
+.idea/
+
+# Local test data
+test-data/
